@@ -30,7 +30,8 @@
       <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Rechercher une question..." /></label>
       <select id="examFilter" aria-label="Filtrer par examen">
         <option value="">Tous les examens</option>
-        <option>EMD 1</option><option>EMD 2</option><option>Rattrapage</option><option>Autre</option>
+        <option>EMD 1</option>
+        <option>EMD 2</option>
       </select>
       <select id="yearFilter" aria-label="Filtrer par année"><option value="">Toutes les années</option></select>
     </section>
@@ -72,7 +73,7 @@
         <h3 id="formTitle">Ajouter une question</h3>
         <div class="form-grid">
           <label>Matière<select id="subjectInput" required><option>OCE</option><option>Pathologie</option><option>Prothèse</option></select></label>
-          <label>Examen<select id="examInput" required><option>EMD 1</option><option>EMD 2</option><option>Rattrapage</option><option>Autre</option></select></label>
+          <label>Examen<select id="examInput" required><option>EMD 1</option><option>EMD 2</option></select></label>
           <label>Année<input id="yearInput" type="number" min="2000" max="2100" placeholder="2026" required /></label>
         </div>
         <label>Question QROC<textarea id="questionInput" rows="3" required placeholder="Écrivez la question..."></textarea></label>
@@ -87,3 +88,4 @@
   <script type="module" src="/src.js"></script>
 </body>
 </html>
+```
