@@ -13,44 +13,80 @@
 <body>
   <header class="top">
     <div class="motto">ED3O L ANES YETALA3</div>
-    <a class="brand" href="#" aria-label="Dentanes accueil">
-      <span class="tooth" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Dent"><path d="M14.2 5.5c-5.2 0-8.7 4.2-8.7 10.1 0 5.1 2.2 8.2 4.1 12.2 1.8 3.8 2.6 14.7 7.1 14.7 3.5 0 3.3-11.2 7.3-11.2s3.8 11.2 7.3 11.2c4.5 0 5.3-10.9 7.1-14.7 1.9-4 4.1-7.1 4.1-12.2 0-5.9-3.5-10.1-8.7-10.1-3.8 0-6.4 2.2-9.8 2.2s-6-2.2-9.8-2.2Z" fill="currentColor"/></svg></span><span>Dentanes</span>
+    <a class="brand" href="#" id="brandHome" aria-label="Dentanes accueil">
+      <span class="tooth" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img" aria-label="Dent">
+          <path d="M14.2 5.5c-5.2 0-8.7 4.2-8.7 10.1 0 5.1 2.2 8.2 4.1 12.2 1.8 3.8 2.6 14.7 7.1 14.7 3.5 0 3.3-11.2 7.3-11.2s3.8 11.2 7.3 11.2c4.5 0 5.3-10.9 7.1-14.7 1.9-4 4.1-7.1 4.1-12.2 0-5.9-3.5-10.1-8.7-10.1-3.8 0-6.4 2.2-9.8 2.2s-6-2.2-9.8-2.2Z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span>Dentanes</span>
     </a>
     <p class="tagline">Votre banque de questions QROC</p>
   </header>
 
   <main class="wrap">
-    <section class="intro">
-      <span class="eyebrow">DENTAL STUDY SPACE</span>
-      <h1>Révisez avec méthode.</h1>
-      <p>Retrouvez les anciennes questions QROC et consultez leurs réponses.</p>
+
+    <!-- PAGE D'ACCUEIL -->
+    <section id="homeView">
+      <section class="intro">
+        <span class="eyebrow">DENTAL STUDY SPACE</span>
+        <h1>Révisez avec méthode.</h1>
+        <p>Choisissez un module et entraînez-vous question par question.</p>
+      </section>
+
+      <section class="toolbar">
+        <label class="search">
+          <span>⌕</span>
+          <input id="search" type="search" placeholder="Rechercher une question..." />
+        </label>
+        <select id="examFilter" aria-label="Filtrer par examen">
+          <option value="">Tous les examens</option>
+          <option>EMD 1</option>
+          <option>EMD 2</option>
+        </select>
+        <select id="yearFilter" aria-label="Filtrer par année">
+          <option value="">Toutes les années</option>
+        </select>
+      </section>
+
+      <div class="results-head home-results-head">
+        <div>
+          <h2>Choisissez un module</h2>
+          <p id="count">Chargement...</p>
+        </div>
+        <button id="adminOpen" class="admin-link">Espace administrateur ↗</button>
+      </div>
+
+      <div id="notice" class="notice" role="status"></div>
+
+      <section id="moduleList" class="module-grid" aria-label="Modules">
+        <button class="module-card" data-module="OCE">
+          <span class="module-name">OCE</span>
+          <span class="module-count">Chargement...</span>
+          <span class="module-arrow">→</span>
+        </button>
+        <button class="module-card" data-module="Pathologie">
+          <span class="module-name">Pathologie</span>
+          <span class="module-count">Chargement...</span>
+          <span class="module-arrow">→</span>
+        </button>
+        <button class="module-card" data-module="Prothèse">
+          <span class="module-name">Prothèse</span>
+          <span class="module-count">Chargement...</span>
+          <span class="module-arrow">→</span>
+        </button>
+      </section>
     </section>
 
-    <section class="toolbar">
-      <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Rechercher une question..." /></label>
-      <select id="examFilter" aria-label="Filtrer par examen">
-        <option value="">Tous les examens</option>
-        <option>EMD 1</option>
-        <option>EMD 2</option>
-      </select>
-      <select id="yearFilter" aria-label="Filtrer par année"><option value="">Toutes les années</option></select>
+    <!-- PAGE DE RÉVISION -->
+    <section id="reviewView" hidden>
+      <button id="backToHome" class="back-link">← Retour aux modules</button>
+      <div id="reviewContent"></div>
     </section>
 
-    <nav class="subjects" aria-label="Matières">
-      <button class="subject active" data-subject="Toutes">Toutes</button>
-      <button class="subject" data-subject="OCE">OCE</button>
-      <button class="subject" data-subject="Pathologie">Pathologie</button>
-      <button class="subject" data-subject="Prothèse">Prothèse</button>
-    </nav>
-
-    <div class="results-head">
-      <div><h2>Questions précédentes</h2><p id="count">Chargement...</p></div>
-      <button id="adminOpen" class="admin-link">Espace administrateur ↗</button>
-    </div>
-    <div id="notice" class="notice" role="status"></div>
-    <section id="questionList" class="question-list" aria-live="polite"></section>
   </main>
 
+  <!-- CONNEXION ADMINISTRATEUR -->
   <dialog id="loginDialog" class="modal">
     <form id="loginForm" class="modal-card">
       <button type="button" class="close" data-close="loginDialog" aria-label="Fermer">×</button>
@@ -64,28 +100,69 @@
     </form>
   </dialog>
 
+  <!-- ESPACE ADMINISTRATEUR -->
   <dialog id="adminDialog" class="modal wide">
     <div class="modal-card">
       <button type="button" class="close" data-close="adminDialog" aria-label="Fermer">×</button>
-      <div class="admin-title"><div><span class="eyebrow">DENTANES</span><h2>Tableau de bord</h2></div><button id="logout" class="quiet">Déconnexion</button></div>
+
+      <div class="admin-title">
+        <div>
+          <span class="eyebrow">DENTANES</span>
+          <h2>Tableau de bord</h2>
+        </div>
+        <button id="logout" class="quiet">Déconnexion</button>
+      </div>
+
       <form id="questionForm" class="editor">
         <input type="hidden" id="questionId" />
         <h3 id="formTitle">Ajouter une question</h3>
+
         <div class="form-grid">
-          <label>Matière<select id="subjectInput" required><option>OCE</option><option>Pathologie</option><option>Prothèse</option></select></label>
-          <label>Examen<select id="examInput" required><option>EMD 1</option><option>EMD 2</option></select></label>
-          <label>Année<input id="yearInput" type="number" min="2000" max="2100" placeholder="2026" required /></label>
+          <label>Module
+            <select id="subjectInput" required>
+              <option>OCE</option>
+              <option>Pathologie</option>
+              <option>Prothèse</option>
+            </select>
+          </label>
+
+          <label>Examen
+            <select id="examInput" required>
+              <option>EMD 1</option>
+              <option>EMD 2</option>
+            </select>
+          </label>
+
+          <label>Année
+            <input id="yearInput" type="number" min="2000" max="2100" placeholder="2026" required />
+          </label>
         </div>
-        <label>Question QROC<textarea id="questionInput" rows="3" required placeholder="Écrivez la question..."></textarea></label>
-        <label>Réponse modèle<textarea id="answerInput" rows="5" required placeholder="Écrivez la réponse..."></textarea></label>
-        <div class="form-actions"><button type="button" id="cancelEdit" class="quiet">Effacer</button><button class="primary" type="submit">Enregistrer</button></div>
+
+        <label>Question QROC
+          <textarea id="questionInput" rows="3" required placeholder="Écrivez la question..."></textarea>
+        </label>
+
+        <label>Réponse modèle
+          <textarea id="answerInput" rows="5" required placeholder="Écrivez la réponse..."></textarea>
+        </label>
+
+        <div class="form-actions">
+          <button type="button" id="cancelEdit" class="quiet">Effacer</button>
+          <button class="primary" type="submit">Enregistrer</button>
+        </div>
       </form>
-      <div class="manage-head"><h3>Gérer les questions</h3><span id="adminCount"></span></div>
+
+      <div class="manage-head">
+        <h3>Gérer les questions</h3>
+        <span id="adminCount"></span>
+      </div>
+
       <div id="adminList" class="admin-list"></div>
     </div>
   </dialog>
+
   <footer>© <span id="yearNow"></span> Dentanes · Built for dental students</footer>
+
   <script type="module" src="/src.js"></script>
 </body>
 </html>
-```
