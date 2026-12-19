@@ -382,14 +382,24 @@ $('brandHome').addEventListener('click', e => {
   showHome();
 });
 
-// فتح لوحة الإدارة
-$('adminOpen').addEventListener('click', async () => {
+// فتح لوحة الإدارة عبر الرابط الخاص #admin
+async function openAdmin() {
   if (!configured) {
-    alert('La base de données n’est pas encore configurée. Consultez README.');
+    alert('La base de données n’est pas encore configurée. Consultez le fichier README.');
     return;
   }
 
-  const { data: { session } } = await supabase.auth.getSession();
+  // منع فتح النافذة أكثر من مرة
+  if ($('adminDialog').open || $('loginDialog').open) {
+    return;
+  }
+
+  const { data: { session }, error } = await supabase.auth.getSession();
+
+  if (error) {
+    alert('Impossible de vérifier votre session. Réessayez.');
+    return;
+  }
 
   if (session) {
     isAdmin = true;
@@ -397,6 +407,18 @@ $('adminOpen').addEventListener('click', async () => {
     $('adminDialog').showModal();
   } else {
     $('loginDialog').showModal();
+  }
+}
+
+// فتح الإدارة عند استعمال الرابط #admin
+if (window.location.hash === '#admin') {
+  openAdmin();
+}
+
+// مراقبة تغيّر الرابط
+window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#admin') {
+    openAdmin();
   }
 });
 
