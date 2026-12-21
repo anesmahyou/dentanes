@@ -4,467 +4,313 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const supabase = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
+const ADMIN_EMAIL = 'meheieddine.anes.mecid@gmail.com';
 const $ = (id) => document.getElementById(id);
-
-const MODULES = ['OCE', 'Pathologie', 'Prothèse'];
 
 let questions = [];
 let isAdmin = false;
-
+let currentUser = null;
 let activeModule = null;
 let reviewQuestions = [];
 let currentQuestionIndex = 0;
 let answerVisible = false;
+let authCheckInProgress = false;
 
 $('yearNow').textContent = new Date().getFullYear();
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 }
 
-function setNotice(message = '') {
-  $('notice').textContent = message;
+function setNotice(message = '') { $('notice').textContent = message; }
+function showOnly(viewId) {
+  ['authView', 'activationView', 'homeView', 'reviewView'].forEach(id => { $(id).hidden = id !== viewId; });
 }
+function isOwner(user = currentUser) {
+  return Boolean(user?.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+}
+function showAuthError(id, message = '') { $(id).textContent = message; }
 
-// CHARGEMENT DES QUESTIONS
 async function loadQuestions() {
-  if (!configured) {
-    $('count').textContent = 'Configuration nécessaire';
-    setNotice('La base de données Supabase doit être configurée. Consultez le fichier README.');
+  if (!configured || !currentUser || (!isAdmin && !currentUser)) return;
+  const { data, error } = await supabase.from('questions').select('*').order('created_at', { ascending: true });
+  if (error) {
+    questions = [];
+    setNotice('Impossible de charger les questions : ' + error.message);
     renderHome();
     return;
   }
-
-  const { data, error } = await supabase
-    .from('questions')
-    .select('*')
-    .order('created_at', { ascending: true });
-
-  if (error) {
-    setNotice('Impossible de charger les questions : ' + error.message);
-    return;
-  }
-
   questions = data || [];
-
   renderHome();
   renderAdminList();
 }
 
-// FILTRES DE LA PAGE D'ACCUEIL
 function filteredQuestions(module = null) {
   const term = $('search').value.trim().toLowerCase();
   const exam = $('examFilter').value;
   const year = $('yearFilter').value;
-
   return questions.filter(q =>
-    (!module || q.subject === module) &&
-    (!exam || q.exam === exam) &&
+    (!module || q.subject === module) && (!exam || q.exam === exam) &&
     (!year || String(q.year) === year) &&
-    (!term || (
-      (q.question + ' ' + q.answer + ' ' + q.subject)
-        .toLowerCase()
-        .includes(term)
-    ))
+    (!term || (q.question + ' ' + q.answer + ' ' + q.subject).toLowerCase().includes(term))
   );
 }
 
-// تحديث قائمة السنوات وأعداد الأسئلة
 function renderHome() {
-  const years = [...new Set(questions.map(q => String(q.year)))]
-    .sort((a, b) => b - a);
-
+  const years = [...new Set(questions.map(q => String(q.year)))].sort((a, b) => b - a);
   const oldYear = $('yearFilter').value;
-
-  $('yearFilter').innerHTML =
-    '<option value="">Toutes les années</option>' +
+  $('yearFilter').innerHTML = '<option value="">Toutes les années</option>' +
     years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
-
   $('yearFilter').value = years.includes(oldYear) ? oldYear : '';
-
   const allFiltered = filteredQuestions();
-
-  $('count').textContent =
-    `${allFiltered.length} question(s) disponible(s)`;
-
+  $('count').textContent = `${allFiltered.length} question(s) disponible(s)`;
   document.querySelectorAll('[data-module]').forEach(button => {
-    const module = button.dataset.module;
-    const total = filteredQuestions(module).length;
-
-    button.querySelector('.module-count').textContent =
-      `${total} question(s)`;
-
+    const total = filteredQuestions(button.dataset.module).length;
+    button.querySelector('.module-count').textContent = `${total} question(s)`;
     button.disabled = total === 0;
     button.classList.toggle('disabled', total === 0);
   });
+  setNotice(questions.length ? '' : 'Aucune question disponible pour le moment.');
 }
 
-// فتح وحدة والبدء من السؤال الأول
 function startModule(module) {
   activeModule = module;
   reviewQuestions = filteredQuestions(module);
   currentQuestionIndex = 0;
   answerVisible = false;
-
   $('homeView').hidden = true;
   $('reviewView').hidden = false;
-
   renderReview();
-
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// عرض السؤال الحالي
 function renderReview() {
   const container = $('reviewContent');
-
-  if (reviewQuestions.length === 0) {
-    container.innerHTML = `
-      <div class="empty">
-        Aucune question disponible dans ce module avec les filtres sélectionnés.
-      </div>
-      <div class="review-actions">
-        <button class="primary" id="emptyBackHome">Retour à l'accueil</button>
-      </div>
-    `;
-
+  if (!reviewQuestions.length) {
+    container.innerHTML = '<div class="empty">Aucune question disponible dans ce module avec les filtres sélectionnés.</div><div class="review-actions"><button class="primary" id="emptyBackHome">Retour à l\'accueil</button></div>';
     $('emptyBackHome').addEventListener('click', showHome);
     return;
   }
-
   const q = reviewQuestions[currentQuestionIndex];
   const isLast = currentQuestionIndex === reviewQuestions.length - 1;
-
   container.innerHTML = `
-    <div class="review-header">
-      <div>
-        <span class="eyebrow">MODULE</span>
-        <h1>${escapeHtml(activeModule)}</h1>
-      </div>
-      <span class="question-counter">
-        Question ${currentQuestionIndex + 1} sur ${reviewQuestions.length}
-      </span>
-    </div>
-
-    <div class="review-progress">
-      <div class="review-progress-bar"
-           style="width:${((currentQuestionIndex + 1) / reviewQuestions.length) * 100}%">
-      </div>
-    </div>
-
+    <div class="review-header"><div><span class="eyebrow">MODULE</span><h1>${escapeHtml(activeModule)}</h1></div><span class="question-counter">Question ${currentQuestionIndex + 1} sur ${reviewQuestions.length}</span></div>
+    <div class="review-progress"><div class="review-progress-bar" style="width:${((currentQuestionIndex + 1) / reviewQuestions.length) * 100}%"></div></div>
     <article class="review-card">
-      <div class="q-meta">
-        <span class="pill">${escapeHtml(q.subject)}</span>
-        <span class="pill">${escapeHtml(q.exam)}</span>
-        <span class="pill">${escapeHtml(q.year)}</span>
-        <span class="pill">QROC</span>
-      </div>
-
+      <div class="q-meta"><span class="pill">${escapeHtml(q.subject)}</span><span class="pill">${escapeHtml(q.exam)}</span><span class="pill">${escapeHtml(q.year)}</span><span class="pill">QROC</span></div>
       <span class="question-label">QUESTION ${currentQuestionIndex + 1}</span>
-
       <h2 class="review-question">${escapeHtml(q.question)}</h2>
-
-      <div id="answerArea">
-        ${
-          answerVisible
-            ? `
-              <div class="review-answer">
-                <h3>Réponse modèle</h3>
-                <div>${escapeHtml(q.answer)}</div>
-              </div>
-            `
-            : `
-              <button id="showAnswer" class="primary answer-main-button">
-                Afficher la réponse
-              </button>
-            `
-        }
-      </div>
-
-      ${
-        answerVisible
-          ? isLast
-            ? `
-              <div class="review-finish">
-                <p>Vous avez terminé toutes les questions de ce module !</p>
-                <div class="review-actions">
-                  <button id="restartReview" class="primary">
-                    Recommencer depuis le début
-                  </button>
-                  <button id="finishHome" class="quiet">
-                    Retour à l'accueil
-                  </button>
-                </div>
-              </div>
-            `
-            : `
-              <div class="review-actions">
-                <button id="nextQuestion" class="primary">
-                  Question suivante →
-                </button>
-              </div>
-            `
-          : ''
-      }
-    </article>
-  `;
-
-  if (!answerVisible) {
-    $('showAnswer').addEventListener('click', () => {
-      answerVisible = true;
-      renderReview();
-    });
-  }
-
-  if (answerVisible && !isLast) {
-    $('nextQuestion').addEventListener('click', () => {
-      currentQuestionIndex++;
-      answerVisible = false;
-      renderReview();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
-
+      <div id="answerArea">${answerVisible ? `<div class="review-answer"><h3>Réponse modèle</h3><div>${escapeHtml(q.answer)}</div></div>` : '<button id="showAnswer" class="primary answer-main-button">Afficher la réponse</button>'}</div>
+      ${answerVisible ? (isLast ? '<div class="review-finish"><p>Vous avez terminé toutes les questions de ce module !</p><div class="review-actions"><button id="restartReview" class="primary">Recommencer depuis le début</button><button id="finishHome" class="quiet">Retour à l\'accueil</button></div></div>' : '<div class="review-actions"><button id="nextQuestion" class="primary">Question suivante →</button></div>') : ''}
+    </article>`;
+  if (!answerVisible) $('showAnswer').addEventListener('click', () => { answerVisible = true; renderReview(); });
+  if (answerVisible && !isLast) $('nextQuestion').addEventListener('click', () => { currentQuestionIndex++; answerVisible = false; renderReview(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   if (answerVisible && isLast) {
-    $('restartReview').addEventListener('click', () => {
-      currentQuestionIndex = 0;
-      answerVisible = false;
-      renderReview();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
+    $('restartReview').addEventListener('click', () => { currentQuestionIndex = 0; answerVisible = false; renderReview(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     $('finishHome').addEventListener('click', showHome);
   }
 }
 
-// العودة إلى الصفحة الرئيسية
 function showHome() {
-  activeModule = null;
-  reviewQuestions = [];
-  currentQuestionIndex = 0;
-  answerVisible = false;
-
-  $('reviewView').hidden = true;
-  $('homeView').hidden = false;
-
-  renderHome();
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  activeModule = null; reviewQuestions = []; currentQuestionIndex = 0; answerVisible = false;
+  showOnly('homeView'); renderHome(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// قائمة الإدارة
 function renderAdminList() {
   if (!isAdmin) return;
-
   $('adminCount').textContent = `${questions.length} question(s)`;
-
   $('adminList').innerHTML = questions.map(q => `
-    <div class="admin-row">
-      <div>
-        <strong>${escapeHtml(q.question)}</strong>
-        <small>${escapeHtml(q.subject)} · ${escapeHtml(q.exam)} · ${escapeHtml(q.year)}</small>
-      </div>
-      <div class="row-actions">
-        <button data-edit="${q.id}">Modifier</button>
-        <button class="delete" data-delete="${q.id}">Supprimer</button>
-      </div>
-    </div>
-  `).join('') || '<div class="empty">Aucune question enregistrée.</div>';
-
-  document.querySelectorAll('[data-edit]').forEach(button => {
-    button.addEventListener('click', () => editQuestion(button.dataset.edit));
-  });
-
-  document.querySelectorAll('[data-delete]').forEach(button => {
-    button.addEventListener('click', () => deleteQuestion(button.dataset.delete));
-  });
+    <div class="admin-row"><div><strong>${escapeHtml(q.question)}</strong><small>${escapeHtml(q.subject)} · ${escapeHtml(q.exam)} · ${escapeHtml(q.year)}</small></div>
+    <div class="row-actions"><button data-edit="${escapeHtml(q.id)}">Modifier</button><button class="delete" data-delete="${escapeHtml(q.id)}">Supprimer</button></div></div>`).join('') || '<div class="empty">Aucune question enregistrée.</div>';
+  document.querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => editQuestion(button.dataset.edit)));
+  document.querySelectorAll('[data-delete]').forEach(button => button.addEventListener('click', () => deleteQuestion(button.dataset.delete)));
 }
 
-// إعادة ضبط نموذج الإدارة
-function resetForm() {
-  $('questionForm').reset();
-  $('questionId').value = '';
-  $('formTitle').textContent = 'Ajouter une question';
-}
-
-// تعديل سؤال
+function resetForm() { $('questionForm').reset(); $('questionId').value = ''; $('formTitle').textContent = 'Ajouter une question'; }
 function editQuestion(id) {
-  const q = questions.find(x => x.id === id);
-  if (!q) return;
-
-  $('questionId').value = q.id;
-  $('subjectInput').value = q.subject;
-  $('examInput').value = q.exam;
-  $('yearInput').value = q.year;
-  $('questionInput').value = q.question;
-  $('answerInput').value = q.answer;
-
-  $('formTitle').textContent = 'Modifier la question';
-  $('questionInput').focus();
+  const q = questions.find(x => x.id === id); if (!q) return;
+  $('questionId').value = q.id; $('subjectInput').value = q.subject; $('examInput').value = q.exam;
+  $('yearInput').value = q.year; $('questionInput').value = q.question; $('answerInput').value = q.answer;
+  $('formTitle').textContent = 'Modifier la question'; $('questionInput').focus();
 }
-
-// حذف سؤال
 async function deleteQuestion(id) {
-  if (!confirm('Supprimer définitivement cette question ?')) return;
-
-  const { error } = await supabase
-    .from('questions')
-    .delete()
-    .eq('id', id);
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
+  if (!isAdmin || !confirm('Supprimer définitivement cette question ?')) return;
+  const { error } = await supabase.from('questions').delete().eq('id', id);
+  if (error) { alert(error.message); return; }
   await loadQuestions();
 }
 
-// إضافة سؤال أو حفظ تعديل
 $('questionForm').addEventListener('submit', async e => {
-  e.preventDefault();
-
-  if (!isAdmin) return;
-
+  e.preventDefault(); if (!isAdmin) return;
   const id = $('questionId').value;
-
-  const payload = {
-    subject: $('subjectInput').value,
-    exam: $('examInput').value,
-    year: Number($('yearInput').value),
-    question: $('questionInput').value.trim(),
-    answer: $('answerInput').value.trim()
-  };
-
-  const request = id
-    ? supabase.from('questions').update(payload).eq('id', id)
-    : supabase.from('questions').insert(payload);
-
+  const payload = { subject: $('subjectInput').value, exam: $('examInput').value, year: Number($('yearInput').value), question: $('questionInput').value.trim(), answer: $('answerInput').value.trim() };
+  const request = id ? supabase.from('questions').update(payload).eq('id', id) : supabase.from('questions').insert(payload);
   const { error } = await request;
-
-  if (error) {
-    alert('Erreur : ' + error.message);
-    return;
-  }
-
-  resetForm();
-  await loadQuestions();
+  if (error) { alert('Erreur : ' + error.message); return; }
+  resetForm(); await loadQuestions();
 });
-
 $('cancelEdit').addEventListener('click', resetForm);
-
-// أحداث البحث والفلاتر
 $('search').addEventListener('input', renderHome);
 $('examFilter').addEventListener('change', renderHome);
 $('yearFilter').addEventListener('change', renderHome);
-
-// اختيار وحدة
-document.querySelectorAll('[data-module]').forEach(button => {
-  button.addEventListener('click', () => {
-    if (!button.disabled) {
-      startModule(button.dataset.module);
-    }
-  });
-});
-
-// أزرار العودة
+document.querySelectorAll('[data-module]').forEach(button => button.addEventListener('click', () => { if (!button.disabled) startModule(button.dataset.module); }));
 $('backToHome').addEventListener('click', showHome);
+$('brandHome').addEventListener('click', e => { e.preventDefault(); if (currentUser && (isAdmin || $('activationView').hidden)) showHome(); else showOnly('authView'); });
 
-$('brandHome').addEventListener('click', e => {
-  e.preventDefault();
-  showHome();
-});
-
-// فتح لوحة الإدارة عبر الرابط الخاص #admin
-async function openAdmin() {
-  if (!configured) {
-    alert('La base de données n’est pas encore configurée. Consultez le fichier README.');
-    return;
-  }
-
-  // منع فتح النافذة أكثر من مرة
-  if ($('adminDialog').open || $('loginDialog').open) {
-    return;
-  }
-
-  const { data: { session }, error } = await supabase.auth.getSession();
-
-  if (error) {
-    alert('Impossible de vérifier votre session. Réessayez.');
-    return;
-  }
-
-  if (session) {
-    isAdmin = true;
+async function handleSession(session) {
+  if (authCheckInProgress) return;
+  authCheckInProgress = true;
+  try {
+    currentUser = session?.user || null;
+    isAdmin = isOwner(currentUser);
+    if (!currentUser) {
+      questions = []; showOnly('authView');
+      if ($('adminDialog').open) $('adminDialog').close();
+      return;
+    }
+    if (isAdmin) {
+      $('welcomeStudent').textContent = `Connecté : ${currentUser.email}`;
+      showOnly('homeView');
+      await loadQuestions();
+      if (window.location.hash === '#admin' && !$('adminDialog').open) await showAdminDashboard();
+      return;
+    }
+    const { data: access, error } = await supabase.from('dentanes_student_access').select('username, activated_at').eq('user_id', currentUser.id).maybeSingle();
+    if (error || !access) {
+      showOnly('activationView');
+      $('activationError').textContent = error ? 'Impossible de vérifier le compte. Réessayez.' : 'Le profil étudiant est introuvable. Contactez l’administration.';
+      return;
+    }
+    if (!access.activated_at) { showOnly('activationView'); return; }
+    $('welcomeStudent').textContent = `Bienvenue, ${access.username || 'étudiant'} !`;
+    showOnly('homeView');
     await loadQuestions();
-    $('adminDialog').showModal();
-  } else {
-    $('loginDialog').showModal();
-  }
+  } finally { authCheckInProgress = false; }
 }
 
-// فتح الإدارة عند استعمال الرابط #admin
-if (window.location.hash === '#admin') {
-  openAdmin();
+async function refreshSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) { showOnly('authView'); return; }
+  await handleSession(data.session);
 }
 
-// مراقبة تغيّر الرابط
-window.addEventListener('hashchange', () => {
-  if (window.location.hash === '#admin') {
-    openAdmin();
-  }
+$('studentLoginForm').addEventListener('submit', async e => {
+  e.preventDefault(); showAuthError('studentLoginError');
+  const { data, error } = await supabase.auth.signInWithPassword({ email: $('studentLoginEmail').value.trim(), password: $('studentLoginPassword').value });
+  if (error) { showAuthError('studentLoginError', 'Connexion impossible. Vérifiez votre email et votre mot de passe.'); return; }
+  await handleSession(data.session);
 });
 
-// تسجيل دخول المدير
-$('loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  $('loginError').textContent = '';
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email: $('email').value,
-    password: $('password').value
+$('studentSignupForm').addEventListener('submit', async e => {
+  e.preventDefault(); showAuthError('studentSignupError');
+  const username = $('studentUsername').value.trim();
+  const { data, error } = await supabase.auth.signUp({
+    email: $('studentSignupEmail').value.trim(), password: $('studentSignupPassword').value,
+    options: { data: { username } }
   });
+  if (error) { showAuthError('studentSignupError', error.message); return; }
+  if (data.session) await handleSession(data.session);
+  else showAuthError('studentSignupError', 'Compte créé. Connectez-vous maintenant avec votre email et votre mot de passe.');
+});
 
-  if (error) {
-    $('loginError').textContent =
-      'Connexion impossible. Vérifiez vos identifiants.';
+$('activationForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('activationError').textContent = '';
+  const code = $('activationCode').value.trim().toUpperCase();
+  const { data, error } = await supabase.rpc('dentanes_activate_account', { p_code: code });
+  if (error || data !== true) { $('activationError').textContent = 'Code invalide, déjà utilisé ou compte déjà activé. Vérifiez le code ou contactez l’administration.'; return; }
+  $('activationCode').value = '';
+  await refreshSession();
+});
+
+async function logoutStudent() { await supabase.auth.signOut(); currentUser = null; isAdmin = false; questions = []; showOnly('authView'); }
+$('studentLogout').addEventListener('click', logoutStudent);
+$('activationLogout').addEventListener('click', logoutStudent);
+
+async function showAdminDashboard() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session || !isOwner(session.user)) { alert('Accès réservé à l’administrateur.'); return; }
+  currentUser = session.user; isAdmin = true;
+  await loadQuestions(); await loadActivationCodes();
+  if (!$('adminDialog').open) $('adminDialog').showModal();
+}
+async function openAdmin() {
+  if (!configured) { alert('La base de données n’est pas configurée.'); return; }
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) { alert('Impossible de vérifier votre session. Réessayez.'); return; }
+  if (session && isOwner(session.user)) { currentUser = session.user; isAdmin = true; await showAdminDashboard(); }
+  else if (session) alert('Ce compte ne possède pas les droits administrateur.');
+  else if (!$('loginDialog').open) $('loginDialog').showModal();
+}
+if (window.location.hash === '#admin') openAdmin();
+window.addEventListener('hashchange', () => { if (window.location.hash === '#admin') openAdmin(); });
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('loginError').textContent = '';
+  const { data, error } = await supabase.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  if (error) { $('loginError').textContent = 'Connexion impossible. Vérifiez vos identifiants.'; return; }
+  if (!isOwner(data.user)) {
+    await supabase.auth.signOut();
+    $('loginError').textContent = 'Ce compte ne possède pas les droits administrateur.';
     return;
   }
-
-  isAdmin = true;
-  $('loginDialog').close();
-
-  await loadQuestions();
-  $('adminDialog').showModal();
+  currentUser = data.user; isAdmin = true; $('loginDialog').close();
+  await handleSession(data.session); await showAdminDashboard();
 });
+$('logout').addEventListener('click', async () => { $('adminDialog').close(); await logoutStudent(); window.location.hash = ''; });
+document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
 
-// تسجيل الخروج
-$('logout').addEventListener('click', async () => {
-  await supabase.auth.signOut();
-  isAdmin = false;
-  $('adminDialog').close();
-});
-
-// إغلاق النوافذ
-document.querySelectorAll('[data-close]').forEach(button => {
-  button.addEventListener('click', () => {
-    $(button.dataset.close).close();
-  });
-});
-
-// مراقبة حالة تسجيل الدخول
-if (configured) {
-  supabase.auth.onAuthStateChange((_event, session) => {
-    isAdmin = Boolean(session);
-  });
+// Génération et suivi des codes (les codes en clair ne sont affichés qu'une seule fois).
+function downloadCodesCsv(rows, batchName) {
+  const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const csv = '\uFEFF' + ['Code d activation;Lot', ...rows.map(row => `${quote(row.activation_code)};${quote(row.batch_name || batchName)}`)].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `dentanes-codes-${Date.now()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }
 
-// بدء تحميل الأسئلة
-loadQuestions();
+$('generateCodesForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!isAdmin) return;
+  const count = Number($('codeCount').value);
+  const batchName = $('codeBatchName').value.trim();
+  $('codesMessage').textContent = 'Génération en cours...';
+  const { data, error } = await supabase.rpc('dentanes_generate_activation_codes', { p_count: count, p_batch_name: batchName });
+  if (error) { $('codesMessage').textContent = 'Erreur : ' + error.message; return; }
+  if (!data?.length) { $('codesMessage').textContent = 'Aucun code généré.'; return; }
+  downloadCodesCsv(data, batchName);
+  $('codesMessage').textContent = `${data.length} codes générés. Le fichier CSV a été téléchargé. Conservez-le : les codes en clair ne pourront pas être récupérés depuis la base de données.`;
+  await loadActivationCodes();
+});
+
+async function loadActivationCodes() {
+  if (!isAdmin) return;
+  $('codesList').innerHTML = '<tr><td colspan="5">Chargement...</td></tr>';
+  const { data, error } = await supabase.rpc('dentanes_admin_list_activation_codes');
+  if (error) {
+    $('codesList').innerHTML = '<tr><td colspan="5">La liste nécessite les fonctions SQL complémentaires. Exécutez le fichier SUPABASE_EXTRA_SQL.sql.</td></tr>';
+    return;
+  }
+  $('codesList').innerHTML = (data || []).map(row => `
+    <tr><td>${escapeHtml(row.batch_name)}</td><td>${row.created_at ? new Date(row.created_at).toLocaleDateString('fr-FR') : '—'}</td>
+    <td>${row.used_at ? '<span class="status-used">Utilisé</span>' : '<span class="status-free">Disponible</span>'}</td>
+    <td>${escapeHtml(row.used_by || '—')}</td>
+    <td>${row.used_at ? '—' : `<button class="revoke-code" data-revoke-code="${escapeHtml(row.id)}">Révoquer</button>`}</td></tr>`).join('') || '<tr><td colspan="5">Aucun code dans la base.</td></tr>';
+  document.querySelectorAll('[data-revoke-code]').forEach(button => button.addEventListener('click', async () => {
+    if (!confirm('Révoquer définitivement ce code non utilisé ?')) return;
+    const { data: ok, error: revokeError } = await supabase.rpc('dentanes_admin_revoke_activation_code', { p_code_id: button.dataset.revokeCode });
+    if (revokeError || ok !== true) { alert(revokeError?.message || 'Impossible de révoquer ce code.'); return; }
+    await loadActivationCodes();
+  }));
+}
+$('refreshCodes').addEventListener('click', loadActivationCodes);
+
+// Démarrage : aucune requête de questions avant التحقق من الحساب وتفعيله.
+if (!configured) {
+  showOnly('authView');
+  showAuthError('studentLoginError', 'Configuration Supabase manquante.');
+} else {
+  supabase.auth.onAuthStateChange((_event, session) => { Promise.resolve().then(() => handleSession(session)); });
+  refreshSession();
+}

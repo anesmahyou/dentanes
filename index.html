@@ -15,87 +15,89 @@
     <div class="motto">ED3O L ANES YETALA3</div>
     <a class="brand" href="#" id="brandHome" aria-label="Dentanes accueil">
       <span class="tooth" aria-hidden="true">
-        <svg viewBox="0 0 48 48" role="img" aria-label="Dent">
-          <path d="M14.2 5.5c-5.2 0-8.7 4.2-8.7 10.1 0 5.1 2.2 8.2 4.1 12.2 1.8 3.8 2.6 14.7 7.1 14.7 3.5 0 3.3-11.2 7.3-11.2s3.8 11.2 7.3 11.2c4.5 0 5.3-10.9 7.1-14.7 1.9-4 4.1-7.1 4.1-12.2 0-5.9-3.5-10.1-8.7-10.1-3.8 0-6.4 2.2-9.8 2.2s-6-2.2-9.8-2.2Z" fill="currentColor"/>
-        </svg>
-      </span>
-      <span>Dentanes</span>
+        <svg viewBox="0 0 48 48" role="img" aria-label="Dent"><path d="M14.2 5.5c-5.2 0-8.7 4.2-8.7 10.1 0 5.1 2.2 8.2 4.1 12.2 1.8 3.8 2.6 14.7 7.1 14.7 3.5 0 3.3-11.2 7.3-11.2s3.8 11.2 7.3 11.2c4.5 0 5.3-10.9 7.1-14.7 1.9-4 4.1-7.1 4.1-12.2 0-5.9-3.5-10.1-8.7-10.1-3.8 0-6.4 2.2-9.8 2.2s-6-2.2-9.8-2.2Z" fill="currentColor"/></svg>
+      </span><span>Dentanes</span>
     </a>
     <p class="tagline">Votre banque de questions QROC</p>
   </header>
 
   <main class="wrap">
+    <!-- AUTHENTIFICATION DES ÉTUDIANTS -->
+    <section id="authView" class="auth-layout" hidden>
+      <div class="intro">
+        <span class="eyebrow">DENTAL STUDY SPACE</span>
+        <h1>Bienvenue sur Dentanes.</h1>
+        <p>Connectez-vous ou créez un compte étudiant pour accéder aux questions.</p>
+      </div>
+      <div class="auth-grid">
+        <form id="studentLoginForm" class="auth-card">
+          <h2>Se connecter</h2>
+          <label>Email<input id="studentLoginEmail" type="email" autocomplete="username" required /></label>
+          <label>Mot de passe<input id="studentLoginPassword" type="password" autocomplete="current-password" required /></label>
+          <p id="studentLoginError" class="error" role="alert"></p>
+          <button class="primary" type="submit">Connexion</button>
+        </form>
+        <form id="studentSignupForm" class="auth-card">
+          <h2>Créer un compte</h2>
+          <label>Nom d'utilisateur<input id="studentUsername" type="text" autocomplete="nickname" minlength="2" maxlength="40" required /></label>
+          <label>Email<input id="studentSignupEmail" type="email" autocomplete="email" required /></label>
+          <label>Mot de passe<input id="studentSignupPassword" type="password" autocomplete="new-password" minlength="6" required /></label>
+          <p id="studentSignupError" class="error" role="alert"></p>
+          <button class="primary" type="submit">Créer mon compte</button>
+        </form>
+      </div>
+      <p class="auth-note">Après la création du compte, un code d'activation fourni par l'administration sera nécessaire pour accéder aux questions.</p>
+    </section>
+
+    <!-- ACTIVATION -->
+    <section id="activationView" class="activation-layout" hidden>
+      <div class="auth-card activation-card">
+        <span class="eyebrow">ACTIVATION DU COMPTE</span>
+        <h1>Votre compte n'est pas encore activé.</h1>
+        <p>Entrez le code personnel qui vous a été remis par l'administration de Dentanes.</p>
+        <form id="activationForm">
+          <label>Code d'activation<input id="activationCode" type="text" autocomplete="off" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX" required /></label>
+          <p id="activationError" class="error" role="alert"></p>
+          <button class="primary" type="submit">Activer mon compte</button>
+        </form>
+        <button id="activationLogout" class="quiet" type="button">Se déconnecter</button>
+      </div>
+    </section>
 
     <!-- PAGE D'ACCUEIL -->
-    <section id="homeView">
+    <section id="homeView" hidden>
+      <div class="signed-bar"><span id="welcomeStudent"></span><button id="studentLogout" class="quiet" type="button">Déconnexion</button></div>
       <section class="intro">
         <span class="eyebrow">DENTAL STUDY SPACE</span>
         <h1>Révisez avec méthode.</h1>
         <p>Choisissez un module et entraînez-vous question par question.</p>
       </section>
-
       <section class="toolbar">
-        <label class="search">
-          <span>⌕</span>
-          <input id="search" type="search" placeholder="Rechercher une question..." />
-        </label>
-        <select id="examFilter" aria-label="Filtrer par examen">
-          <option value="">Tous les examens</option>
-          <option>EMD 1</option>
-          <option>EMD 2</option>
-        </select>
-        <select id="yearFilter" aria-label="Filtrer par année">
-          <option value="">Toutes les années</option>
-        </select>
+        <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Rechercher une question..." /></label>
+        <select id="examFilter" aria-label="Filtrer par examen"><option value="">Tous les examens</option><option>EMD 1</option><option>EMD 2</option></select>
+        <select id="yearFilter" aria-label="Filtrer par année"><option value="">Toutes les années</option></select>
       </section>
-
-      <div class="results-head home-results-head">
-        <div>
-          <h2>Choisissez un module</h2>
-          <p id="count">Chargement...</p>
-        </div>
-      </div>
-
+      <div class="results-head home-results-head"><div><h2>Choisissez un module</h2><p id="count">Chargement...</p></div></div>
       <div id="notice" class="notice" role="status"></div>
-
       <section id="moduleList" class="module-grid" aria-label="Modules">
-        <button class="module-card" data-module="OCE">
-          <span class="module-name">OCE</span>
-          <span class="module-count">Chargement...</span>
-          <span class="module-arrow">→</span>
-        </button>
-        <button class="module-card" data-module="Pathologie">
-          <span class="module-name">Pathologie</span>
-          <span class="module-count">Chargement...</span>
-          <span class="module-arrow">→</span>
-        </button>
-        <button class="module-card" data-module="Prothèse">
-          <span class="module-name">Prothèse</span>
-          <span class="module-count">Chargement...</span>
-          <span class="module-arrow">→</span>
-        </button>
+        <button class="module-card" data-module="OCE"><span class="module-name">OCE</span><span class="module-count">Chargement...</span><span class="module-arrow">→</span></button>
+        <button class="module-card" data-module="Pathologie"><span class="module-name">Pathologie</span><span class="module-count">Chargement...</span><span class="module-arrow">→</span></button>
+        <button class="module-card" data-module="Prothèse"><span class="module-name">Prothèse</span><span class="module-count">Chargement...</span><span class="module-arrow">→</span></button>
       </section>
     </section>
 
     <!-- PAGE DE RÉVISION -->
-    <section id="reviewView" hidden>
-      <button id="backToHome" class="back-link">← Retour aux modules</button>
-      <div id="reviewContent"></div>
-    </section>
-
+    <section id="reviewView" hidden><button id="backToHome" class="back-link">← Retour aux modules</button><div id="reviewContent"></div></section>
   </main>
 
   <!-- CONNEXION ADMINISTRATEUR -->
   <dialog id="loginDialog" class="modal">
     <form id="loginForm" class="modal-card">
       <button type="button" class="close" data-close="loginDialog" aria-label="Fermer">×</button>
-      <span class="eyebrow">ACCÈS PRIVÉ</span>
-      <h2>Administration</h2>
-      <p>Connectez-vous avec votre compte administrateur.</p>
+      <span class="eyebrow">ACCÈS PRIVÉ</span><h2>Administration</h2><p>Connectez-vous avec votre compte administrateur.</p>
       <label>Email<input id="email" type="email" autocomplete="username" required /></label>
       <label>Mot de passe<input id="password" type="password" autocomplete="current-password" required /></label>
-      <p id="loginError" class="error"></p>
-      <button class="primary" type="submit">Se connecter</button>
+      <p id="loginError" class="error" role="alert"></p><button class="primary" type="submit">Se connecter</button>
     </form>
   </dialog>
 
@@ -103,65 +105,36 @@
   <dialog id="adminDialog" class="modal wide">
     <div class="modal-card">
       <button type="button" class="close" data-close="adminDialog" aria-label="Fermer">×</button>
-
-      <div class="admin-title">
-        <div>
-          <span class="eyebrow">DENTANES</span>
-          <h2>Tableau de bord</h2>
-        </div>
-        <button id="logout" class="quiet">Déconnexion</button>
-      </div>
-
+      <div class="admin-title"><div><span class="eyebrow">DENTANES</span><h2>Tableau de bord</h2></div><button id="logout" class="quiet" type="button">Déconnexion</button></div>
       <form id="questionForm" class="editor">
-        <input type="hidden" id="questionId" />
-        <h3 id="formTitle">Ajouter une question</h3>
-
+        <input type="hidden" id="questionId" /><h3 id="formTitle">Ajouter une question</h3>
         <div class="form-grid">
-          <label>Module
-            <select id="subjectInput" required>
-              <option>OCE</option>
-              <option>Pathologie</option>
-              <option>Prothèse</option>
-            </select>
-          </label>
-
-          <label>Examen
-            <select id="examInput" required>
-              <option>EMD 1</option>
-              <option>EMD 2</option>
-            </select>
-          </label>
-
-          <label>Année
-            <input id="yearInput" type="number" min="2000" max="2100" placeholder="2026" required />
-          </label>
+          <label>Module<select id="subjectInput" required><option>OCE</option><option>Pathologie</option><option>Prothèse</option></select></label>
+          <label>Examen<select id="examInput" required><option>EMD 1</option><option>EMD 2</option></select></label>
+          <label>Année<input id="yearInput" type="number" min="2000" max="2100" placeholder="2026" required /></label>
         </div>
-
-        <label>Question QROC
-          <textarea id="questionInput" rows="3" required placeholder="Écrivez la question..."></textarea>
-        </label>
-
-        <label>Réponse modèle
-          <textarea id="answerInput" rows="5" required placeholder="Écrivez la réponse..."></textarea>
-        </label>
-
-        <div class="form-actions">
-          <button type="button" id="cancelEdit" class="quiet">Effacer</button>
-          <button class="primary" type="submit">Enregistrer</button>
-        </div>
+        <label>Question QROC<textarea id="questionInput" rows="3" required placeholder="Écrivez la question..."></textarea></label>
+        <label>Réponse modèle<textarea id="answerInput" rows="5" required placeholder="Écrivez la réponse..."></textarea></label>
+        <div class="form-actions"><button type="button" id="cancelEdit" class="quiet">Effacer</button><button class="primary" type="submit">Enregistrer</button></div>
       </form>
-
-      <div class="manage-head">
-        <h3>Gérer les questions</h3>
-        <span id="adminCount"></span>
-      </div>
-
+      <div class="manage-head"><h3>Gérer les questions</h3><span id="adminCount"></span></div>
       <div id="adminList" class="admin-list"></div>
+
+      <section class="codes-panel">
+        <div class="manage-head"><div><h3>Codes d'activation</h3><p>Créez des codes à usage unique et suivez leur utilisation.</p></div></div>
+        <form id="generateCodesForm" class="codes-generator">
+          <label>Nombre de codes<input id="codeCount" type="number" min="1" max="500" value="200" required /></label>
+          <label>Nom de la دفعة / lot<input id="codeBatchName" type="text" maxlength="80" value="Lot initial - Décembre 2026" required /></label>
+          <button class="primary" type="submit">Générer et télécharger CSV</button>
+        </form>
+        <p id="codesMessage" class="notice" role="status"></p>
+        <div class="codes-table-wrap"><table class="codes-table"><thead><tr><th>Lot</th><th>Créé le</th><th>État</th><th>Compte utilisé</th><th>Action</th></tr></thead><tbody id="codesList"><tr><td colspan="5">Chargement...</td></tr></tbody></table></div>
+        <button id="refreshCodes" class="quiet" type="button">Actualiser la liste</button>
+      </section>
     </div>
   </dialog>
 
   <footer>© <span id="yearNow"></span> Dentanes · Built for dental students</footer>
-
   <script type="module" src="/src.js"></script>
 </body>
 </html>
